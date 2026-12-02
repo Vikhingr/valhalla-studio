@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
       { source: "/limpiador", destination: "/limpiador.html" },
       { source: "/herramientas", destination: "/herramientas.html" },
       { source: "/visor-xml", destination: "/visor-xml.html" },
+      { source: "/concatenador", destination: "/concatenador.html" },
     ];
   },
 

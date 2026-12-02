@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Concatenador de Listas — Valhalla Studio</title>
+  <meta name="description" content="Pega una lista, elige el separador y copia el resultado en un clic. Gratuito y sin registros.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=Courier+Prime:wght@400;700&display=swap">
+  <style>
+    :root {
+      --paper:   #efece4;
+      --ink:     #2a2a2e;
+      --ink-2:   #6b6b70;
+      --ink-3:   #9b9ba0;
+      --blue:    #2a5bd7;
+      --blue-lt: rgba(42,91,215,.09);
+      --line:    rgba(42,42,46,.13);
+      --shadow:  rgba(42,42,46,.12);
+      --white55: rgba(255,255,255,.55);
+      --success: #1a7a4a;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--paper);
+      background-image: repeating-linear-gradient(var(--paper) 0 31px, rgba(42,91,215,.09) 31px 32px);
+      color: var(--ink);
+      font-family: 'Kalam', cursive;
+      min-height: 100vh;
+      padding:
+        calc(env(safe-area-inset-top,0px) + 24px)
+        max(16px, env(safe-area-inset-right,0px))
+        calc(env(safe-area-inset-bottom,0px) + 48px)
+        max(16px, env(safe-area-inset-left,0px));
+    }
+
+    .wrap { max-width: 860px; margin: 0 auto; }
+
+    /* ─── Header ─── */
+    .header { display:flex; align-items:center; justify-content:space-between; margin-bottom:32px; flex-wrap:wrap; gap:8px; }
+    .logo { font-family:'Caveat',cursive; font-size:20px; font-weight:700; color:var(--ink); text-decoration:none; }
+    .logo span { color:var(--blue); }
+    .back { font-family:'Courier Prime',monospace; font-size:12px; color:var(--ink-2); text-decoration:none; display:inline-flex; align-items:center; gap:4px; transition:color .14s; }
+    .back:hover { color:var(--blue); }
+
+    h1 { font-family:'Caveat',cursive; font-size:clamp(30px,7vw,48px); font-weight:700; line-height:1; margin-bottom:6px; }
+    .subtitle { font-size:15px; color:var(--ink-2); margin-bottom:28px; }
+
+    /* ─── Layout ─── */
+    .cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 640px) { .cols { grid-template-columns: 1fr; } }
+
+    /* ─── Panel (cuaderno) ─── */
+    .panel {
+      background: var(--white55);
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      box-shadow: 4px 5px 0 var(--shadow);
+      overflow: hidden;
+    }
+    .panel-title {
+      font-family:'Courier Prime',monospace;
+      font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+      color:var(--ink-2); padding:10px 16px 8px;
+      border-bottom:1.5px solid var(--line);
+      display:flex; justify-content:space-between; align-items:center;
+    }
+    .panel-title .count {
+      font-size:11px; color:var(--ink-3);
+    }
+
+    textarea {
+      width:100%; min-height:220px; resize:vertical;
+      border:none; outline:none; background:transparent;
+      font-family:'Courier Prime',monospace; font-size:13px;
+      color:var(--ink); line-height:1.6;
+      padding:14px 16px;
+      display:block;
+    }
+    textarea::placeholder { color:var(--ink-3); }
+
+    /* ─── Controles ─── */
+    .controls {
+      background: var(--white55);
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      box-shadow: 4px 5px 0 var(--shadow);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .ctrl-group label {
+      display:block;
+      font-family:'Courier Prime',monospace;
+      font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+      color:var(--ink-2); margin-bottom:8px;
+    }
+
+    .sep-btns {
+      display:flex; flex-wrap:wrap; gap:6px;
+    }
+    .sep-btn {
+      font-family:'Courier Prime',monospace; font-size:12px;
+      padding:5px 12px; border-radius:6px; cursor:pointer;
+      border:1.5px solid var(--line); background:var(--white55);
+      color:var(--ink); transition:all .12s;
+    }
+    .sep-btn:hover { border-color:var(--blue); color:var(--blue); }
+    .sep-btn.active { background:var(--blue); color:white; border-color:var(--blue); }
+
+    .custom-sep {
+      display:flex; align-items:center; gap:8px; margin-top:8px;
+    }
+    .custom-sep label { margin:0; white-space:nowrap; }
+    .custom-sep input {
+      font-family:'Courier Prime',monospace; font-size:13px;
+      border:1.5px solid var(--line); border-radius:6px;
+      padding:5px 10px; background:var(--white55); color:var(--ink);
+      width:100px; outline:none; transition:border-color .12s;
+    }
+    .custom-sep input:focus { border-color:var(--blue); }
+
+    .quote-btns { display:flex; gap:6px; flex-wrap:wrap; }
+
+    .toggle-row {
+      display:flex; align-items:center; gap:10px;
+      font-family:'Courier Prime',monospace; font-size:12px; color:var(--ink-2);
+    }
+    .toggle {
+      position:relative; width:36px; height:20px; flex-shrink:0;
+    }
+    .toggle input { opacity:0; width:0; height:0; position:absolute; }
+    .toggle-track {
+      position:absolute; inset:0; border-radius:10px;
+      background:var(--line); cursor:pointer; transition:background .15s;
+    }
+    .toggle-track::after {
+      content:''; position:absolute; top:3px; left:3px;
+      width:14px; height:14px; border-radius:50%;
+      background:white; transition:transform .15s;
+    }
+    .toggle input:checked ~ .toggle-track { background:var(--blue); }
+    .toggle input:checked ~ .toggle-track::after { transform:translateX(16px); }
+
+    /* ─── Resultado ─── */
+    .result-panel {
+      background: var(--white55);
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      box-shadow: 4px 5px 0 var(--shadow);
+      overflow:hidden;
+    }
+    .result-header {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:10px 16px 8px; border-bottom:1.5px solid var(--line);
+      gap:10px;
+    }
+    .result-label {
+      font-family:'Courier Prime',monospace;
+      font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-2);
+    }
+    .btn-copy {
+      font-family:'Caveat',cursive; font-size:16px; font-weight:700;
+      color:white; background:var(--blue); border:none; border-radius:7px;
+      padding:5px 14px; cursor:pointer; transition:opacity .14s, background .2s;
+      white-space:nowrap; flex-shrink:0;
+    }
+    .btn-copy:hover { opacity:.88; }
+    .btn-copy:active { transform:scale(.97); }
+    .btn-copy.ok { background:var(--success); }
+
+    .result-text {
+      font-family:'Courier Prime',monospace; font-size:13px;
+      color:var(--ink); line-height:1.6; padding:14px 16px;
+      word-break:break-all; min-height:60px;
+      white-space:pre-wrap;
+    }
+    .result-text.empty { color:var(--ink-3); font-style:italic; }
+
+    .char-count {
+      padding:6px 16px 10px;
+      font-family:'Courier Prime',monospace; font-size:11px; color:var(--ink-3);
+      border-top:1px solid var(--line);
+    }
+
+    /* ─── Footer ─── */
+    .footer {
+      text-align:center; margin-top:40px;
+      font-family:'Courier Prime',monospace; font-size:12px; color:var(--ink-3);
+    }
+    .footer a { color:var(--blue); text-decoration:none; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <a class="logo" href="/herramientas">Valhalla <span>Studio</span></a>
+    <a class="back" href="/herramientas">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M8 2L4 6l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Herramientas
+    </a>
+  </div>
+
+  <h1>Concatenador <span style="color:var(--blue)">de Listas</span></h1>
+  <p class="subtitle">Pega tu lista, elige cómo separarlos y copia el resultado.</p>
+
+  <!-- Controles -->
+  <div class="controls" style="margin-bottom:16px">
+
+    <div class="ctrl-group">
+      <label>Separador</label>
+      <div class="sep-btns">
+        <button class="sep-btn active" data-sep=", ">coma</button>
+        <button class="sep-btn" data-sep="; ">punto y coma</button>
+        <button class="sep-btn" data-sep=" | ">pipe</button>
+        <button class="sep-btn" data-sep=" ">espacio</button>
+        <button class="sep-btn" data-sep="&#10;">nueva línea</button>
+        <button class="sep-btn" data-sep="&#9;">tab</button>
+      </div>
+      <div class="custom-sep">
+        <label>Personalizado:</label>
+        <input type="text" id="custom-sep" placeholder='ej.  " — "' title="Separador personalizado">
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <label>Comillas</label>
+      <div class="quote-btns">
+        <button class="sep-btn active" data-quote="">Sin comillas</button>
+        <button class="sep-btn" data-quote="double">"dobles"</button>
+        <button class="sep-btn" data-quote="single">'simples'</button>
+        <button class="sep-btn" data-quote="backtick">`backtick`</button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:24px;flex-wrap:wrap">
+      <label class="toggle-row">
+        <span class="toggle">
+          <input type="checkbox" id="trim" checked>
+          <span class="toggle-track"></span>
+        </span>
+        Eliminar espacios al inicio/fin
+      </label>
+      <label class="toggle-row">
+        <span class="toggle">
+          <input type="checkbox" id="skip-empty" checked>
+          <span class="toggle-track"></span>
+        </span>
+        Ignorar líneas vacías
+      </label>
+    </div>
+
+  </div>
+
+  <!-- Entrada + Resultado -->
+  <div class="cols">
+
+    <div class="panel">
+      <div class="panel-title">
+        <span>Lista de entrada</span>
+        <span class="count" id="in-count">0 elementos</span>
+      </div>
+      <textarea id="input" placeholder="Pega aquí tu lista&#10;un elemento por línea&#10;o separada por comas&#10;como quieras..."></textarea>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="result-panel">
+        <div class="result-header">
+          <span class="result-label">Resultado</span>
+          <button class="btn-copy" id="btn-copy" onclick="copyResult()">Copiar</button>
+        </div>
+        <div class="result-text empty" id="output">El resultado aparecerá aquí…</div>
+        <div class="char-count" id="char-count">—</div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer class="footer">
+    Herramienta gratuita de <a href="/">Valhalla Studio</a> · Procesamiento local, sin subir datos.
+  </footer>
+
+</div>
+
+<script>
+  let sep   = ', ';
+  let quote = '';
+
+  // ─── Separadores ────────────────────────────────────────────────
+  document.querySelectorAll('.sep-btn[data-sep]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.sep-btn[data-sep]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      sep = btn.dataset.sep;
+      document.getElementById('custom-sep').value = '';
+      update();
+    });
+  });
+
+  document.getElementById('custom-sep').addEventListener('input', e => {
+    if (e.target.value !== '') {
+      document.querySelectorAll('.sep-btn[data-sep]').forEach(b => b.classList.remove('active'));
+      sep = e.target.value;
+    } else {
+      // volver a coma por defecto
+      const coma = document.querySelector('.sep-btn[data-sep=", "]');
+      coma.classList.add('active');
+      sep = ', ';
+    }
+    update();
+  });
+
+  // ─── Comillas ────────────────────────────────────────────────────
+  document.querySelectorAll('.sep-btn[data-quote]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.sep-btn[data-quote]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      quote = btn.dataset.quote;
+      update();
+    });
+  });
+
+  // ─── Toggles ─────────────────────────────────────────────────────
+  document.getElementById('trim').addEventListener('change', update);
+  document.getElementById('skip-empty').addEventListener('change', update);
+  document.getElementById('input').addEventListener('input', update);
+
+  // ─── Lógica ──────────────────────────────────────────────────────
+  function wrapQuote(s) {
+    if (quote === 'double')   return '"' + s + '"';
+    if (quote === 'single')   return "'" + s + "'";
+    if (quote === 'backtick') return '`' + s + '`';
+    return s;
+  }
+
+  function update() {
+    const raw       = document.getElementById('input').value;
+    const doTrim    = document.getElementById('trim').checked;
+    const skipEmpty = document.getElementById('skip-empty').checked;
+
+    let lines = raw.split('\n');
+
+    if (doTrim)    lines = lines.map(l => l.trim());
+    if (skipEmpty) lines = lines.filter(l => l !== '');
+
+    const inCount = document.getElementById('in-count');
+    inCount.textContent = lines.length + ' elemento' + (lines.length !== 1 ? 's' : '');
+
+    const out    = document.getElementById('output');
+    const ccount = document.getElementById('char-count');
+
+    if (lines.length === 0) {
+      out.textContent = 'El resultado aparecerá aquí…';
+      out.classList.add('empty');
+      ccount.textContent = '—';
+      return;
+    }
+
+    const result = lines.map(wrapQuote).join(sep);
+    out.textContent = result;
+    out.classList.remove('empty');
+    ccount.textContent = result.length + ' caracteres · ' + lines.length + ' elemento' + (lines.length !== 1 ? 's' : '');
+  }
+
+  // ─── Copiar ───────────────────────────────────────────────────────
+  function copyResult() {
+    const text = document.getElementById('output').textContent;
+    if (!text || document.getElementById('output').classList.contains('empty')) return;
+
+    const btn = document.getElementById('btn-copy');
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = '✓ Copiado';
+      btn.classList.add('ok');
+      setTimeout(() => { btn.textContent = 'Copiar'; btn.classList.remove('ok'); }, 2000);
+    }).catch(() => {
+      // fallback
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      btn.textContent = '✓ Copiado';
+      btn.classList.add('ok');
+      setTimeout(() => { btn.textContent = 'Copiar'; btn.classList.remove('ok'); }, 2000);
+    });
+  }
+</script>
+</body>
+</html>
