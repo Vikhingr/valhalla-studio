@@ -257,6 +257,13 @@
         </span>
         Ignorar líneas vacías
       </label>
+      <label class="toggle-row">
+        <span class="toggle">
+          <input type="checkbox" id="no-spaces">
+          <span class="toggle-track"></span>
+        </span>
+        Sin espacios en el separador
+      </label>
     </div>
 
   </div>
@@ -311,7 +318,7 @@
       document.querySelectorAll('.sep-btn[data-sep]').forEach(b => b.classList.remove('active'));
       sep = e.target.value;
     } else {
-      // volver a coma por defecto
+      // volver a "coma + espacio" por defecto
       const coma = document.querySelector('.sep-btn[data-sep=", "]');
       coma.classList.add('active');
       sep = ', ';
@@ -332,6 +339,7 @@
   // ─── Toggles ─────────────────────────────────────────────────────
   document.getElementById('trim').addEventListener('change', update);
   document.getElementById('skip-empty').addEventListener('change', update);
+  document.getElementById('no-spaces').addEventListener('change', update);
   document.getElementById('input').addEventListener('input', update);
 
   // ─── Lógica ──────────────────────────────────────────────────────
@@ -365,7 +373,9 @@
       return;
     }
 
-    const result = lines.map(wrapQuote).join(sep);
+    const noSpaces = document.getElementById('no-spaces').checked;
+    const activeSep = noSpaces ? sep.replace(/ /g, '') : sep;
+    const result = lines.map(wrapQuote).join(activeSep);
     out.textContent = result;
     out.classList.remove('empty');
     ccount.textContent = result.length + ' caracteres · ' + lines.length + ' elemento' + (lines.length !== 1 ? 's' : '');
